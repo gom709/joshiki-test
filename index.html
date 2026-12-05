@@ -1,46 +1,671 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>大人の小中学力テスト</title>
-<link rel="stylesheet" href="styles.css">
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://cdn.jsdelivr.net https://*.supabase.co 'unsafe-inline'; img-src 'self' data:;" />
+  <title>一般常識テスト（全75問・10分）</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok-bg: #ecfdf5;
+      --ok-border: #10b981;
+      --ng-bg: #fef2f2;
+      --ng-border: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      margin-bottom: 18px;
+    }
+    .timer {
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+    .timer.danger { color: #dc2626; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #eff6ff;
+      color: var(--primary);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .q-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 6px 0 14px;
+    }
+    .options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .options { grid-template-columns: 1fr 1fr; }
+    }
+    .opt-btn {
+      text-align: left;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.15s ease;
+    }
+    .opt-btn:hover { border-color: var(--primary); background: #f8fafc; }
+    .opt-btn.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+      font-weight: 700;
+    }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .review-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .review-item.ok { background: var(--ok-bg); border-color: var(--ok-border); }
+    .review-item.ng { background: var(--ng-bg); border-color: var(--ng-border); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 0.92rem;
+    }
+    .hidden { display: none; }
+    input[type="text"] {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+  </style>
 </head>
 <body>
-<div class="wrap">
-<header><h1>大人の小中学力テスト</h1><p>小学生〜中学2年生範囲・全110問</p></header>
+  <div class="container">
+    <!-- スタート画面 -->
+    <section id="start-screen" class="card">
+      <div class="badge">全75問・制限時間10分（600秒）</div>
+      <h1>一般常識テスト（カテゴリーランダム・4択）</h1>
+      <p>
+        一般常識（時事・マナー・IT・生活・年金・法律）50％、ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ15％、基礎学力・教養35％から全75問を出題します。
+      </p>
+      <p style="color: var(--muted); font-size: 0.92rem;">
+        制限時間10分が経過すると自動的に採点され、結果・解答解説・ランキングが表示されます。
+      </p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px;">
+        <input id="player-name-input" type="text" placeholder="ランキング用ニックネーム（任意）" maxlength="20" />
+        <button id="start-btn" class="btn" type="button">テストを開始する（10分）</button>
+      </div>
+    </section>
 
-<section id="start" class="card">
-<h2>受験者登録</h2>
-<p>名前を入力してください。ランキング表示に使用します。</p>
-<input id="name" maxlength="20" placeholder="ニックネーム（20文字まで）">
-<button id="startBtn">テストを開始</button>
-<p class="note">※各教科は個別制限時間です。時間切れになると自動提出されます。</p>
-</section>
+    <!-- テスト画面 -->
+    <section id="quiz-screen" class="hidden">
+      <div class="topbar">
+        <div>
+          <strong id="progress-text">第 1 / 75 問</strong>
+          <span id="answered-text" style="color: var(--muted); margin-left: 10px;">回答済: 0 / 75</span>
+        </div>
+        <div id="timer-display" class="timer">10:00</div>
+        <button id="submit-btn" class="btn" type="button" style="padding: 8px 14px; font-size: 0.9rem;">採点して終了</button>
+      </div>
 
-<section id="quiz" class="hidden">
-<div class="topbar">
-<div><b id="subjectTitle"></b> <span id="progress"></span></div>
-<div class="timer" id="timer">10:00</div>
-</div>
-<div id="questions"></div>
-<div class="actions"><button id="submitBtn">この教科を提出</button></div>
-</section>
+      <div id="question-card" class="card"></div>
 
-<section id="result" class="hidden card">
-<h2>結果発表 🎓</h2>
-<div id="summary"></div>
-<div class="chartbox"><canvas id="radar"></canvas></div>
-<h3>110問の正答一覧</h3>
-<div id="answerReview"></div>
-<h3>ランキング</h3>
-<div id="ranking"></div>
-<button id="retryBtn">もう一度受験する</button>
-</section>
-</div>
-<script src="questions.js"></script>
-<script src="app.js"></script>
+      <div class="nav-row">
+        <button id="prev-btn" class="btn btn-secondary" type="button">前の問題</button>
+        <button id="next-btn" class="btn btn-secondary" type="button">次の問題</button>
+      </div>
+    </section>
+
+    <!-- 結果・解答解説・ランキング画面 -->
+    <section id="result-screen" class="hidden">
+      <div class="card">
+        <div class="badge">テスト結果</div>
+        <h2 id="score-summary">0 / 75 点（0%）</h2>
+        <p id="time-summary" style="color: var(--muted);"></p>
+        <button id="retry-btn" class="btn" type="button">もう一度挑戦する</button>
+      </div>
+
+      <div class="card">
+        <h3>ランキング（Supabase 連携）</h3>
+        <div id="ranking-status" style="color: var(--muted); font-size: 0.9rem;">読み込み中...</div>
+        <table>
+          <thead>
+            <tr>
+              <th>順位</th>
+              <th>名前</th>
+              <th>スコア</th>
+              <th>正答率</th>
+              <th>経過時間</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>解答・解説一覧（全75問）</h3>
+        <div id="review-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 任意: env.local.js（.gitignore対象）で window.__SUPABASE_CONFIG__ = { url: "...", anonKey: "..." } を定義可能 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // =========================================================
+    // 1. Supabase 設定（シークレットを直書きせず外部設定/環境から取得）
+    // =========================================================
+    const runtimeConfig = window.__SUPABASE_CONFIG__ || {};
+    const SUPABASE_URL = typeof runtimeConfig.url === "string" ? runtimeConfig.url.trim() : "";
+    const SUPABASE_ANON_KEY = typeof runtimeConfig.anonKey === "string" ? runtimeConfig.anonKey.trim() : "";
+
+    const supabaseClient =
+      window.supabase &&
+      /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL) &&
+      SUPABASE_ANON_KEY.length > 20
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
+
+    // =========================================================
+    // 2. 制限時間（全体10分 = 600秒）と出題データ（全75問・カテゴリーランダム順）
+    // =========================================================
+    const TEST_TIME_LIMIT_SECONDS = 600;
+
+    const GENERAL_COMMON_SENSE_75 = [
+      { "id": "一般常識-1", "order": 1, "category": "基礎学力・教養", "q": "【社会・小4】日本の都道府県の中で、最も北に位置する都道府県はどこ？", "options": ["北海道", "秋田県", "岩手県", "青森県"], "answer": 0 },
+      { "id": "一般常識-2", "order": 2, "category": "ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ", "q": "『ドラゴンクエスト』シリーズの「序曲」をはじめとする数多くの名曲を手がけた作曲家は誰？", "options": ["すぎやまこういち", "植松伸夫", "菅野よう子", "久石譲"], "answer": 0 },
+      { "id": "一般常識-3", "order": 3, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "日本の公的年金制度で、20歳以上のすべての国民が原則として加入する基礎的な年金を何という？", "options": ["国民年金", "個人型iDeCo", "財形年金", "企業型DC"], "answer": 0 },
+      { "id": "一般常識-4", "order": 4, "category": "一般常識（IT・デジタル知識）", "q": "メールやSNSなどで送信者を装い、偽サイトへ誘導してIDやパスワード・クレジットカード番号などを入力させる詐欺手口を何という？", "options": ["フィッシング", "レンダリング", "キャッシング", "ストリーミング"], "answer": 0 },
+      { "id": "一般常識-5", "order": 5, "category": "一般常識（ビジネスマナー・社会常識）", "q": "名刺交換の際、相手から受け取った名刺は着席後にどこに置くのがマナーとされる？", "options": ["自分の右側（テーブル上）", "相手の正面の真ん中", "すぐに名刺入れにしまう", "自分の左側（テーブル上）"], "answer": 0 },
+      { "id": "一般常識-6", "order": 6, "category": "一般常識（時事・ニュース）", "q": "2026年9月〜10月に愛知県を中心に開催された国際総合競技大会は何？", "options": ["アジア競技大会", "ワールドゲームズ", "アジアパラ競技大会", "ユニバーシアード"], "answer": 0 },
+      { "id": "一般常識-7", "order": 7, "category": "基礎学力・教養", "q": "【数学・中3】二次方程式 x² - 5x + 6 = 0 の解として正しいものはどれ？", "options": ["x = -2, -3", "x = 1, 6", "x = 2, 3", "x = -1, -6"], "answer": 2 },
+      { "id": "一般常識-8", "order": 8, "category": "ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ", "q": "声優がキャラクターの声を吹き込む収録作業や、その現場を何と呼ぶ？", "options": ["ロケーション", "アフレコ", "デバッグ", "マスタリング"], "answer": 1 },
+      { "id": "一般常識-9", "order": 9, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "食品表示で、製造・加工された食品を定められた方法により保存した場合に、安全に食べられる期限を示す表示は何？", "options": ["製造原価", "消費期限", "栄養成分表示", "希望小売価格"], "answer": 1 },
+      { "id": "一般常識-10", "order": 10, "category": "一般常識（IT・デジタル知識）", "q": "インターネット上のサーバーにデータを保存し、端末を問わずネットワーク経由で利用できる仕組みを何という？", "options": ["ローカルドライブ", "クラウド", "BIOS", "オフラインメモリ"], "answer": 1 },
+      { "id": "一般常識-11", "order": 11, "category": "一般常識（ビジネスマナー・社会常識）", "q": "冠婚葬祭の祝儀袋で、何度あってもよいお祝い（出産・入学など）に使う水引の結び方は何？", "options": ["結び切り", "蝶結び（花結び）", "固結び", "あわじ結び"], "answer": 1 },
+      { "id": "一般常識-12", "order": 12, "category": "一般常識（時事・ニュース）", "q": "2026年11月に事前防災から復旧・復興まで国の災害対応の司令塔として発足した国の機関は何？", "options": ["国土強靭化庁", "防災庁", "災害対策庁", "危機管理庁"], "answer": 1 },
+      { "id": "一般常識-13", "order": 13, "category": "基礎学力・教養", "q": "【英語・中2】空欄に入る最も適切な語はどれ？ The book ___ I bought yesterday is interesting.", "options": ["who", "whose", "where", "which"], "answer": 3 },
+      { "id": "一般常識-14", "order": 14, "category": "ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ", "q": "2026年11月に前作『GTA5』から約13年ぶりの新作として発売され話題となった、オープンワールドアクションシリーズの最新作は何？", "options": ["レッド・デッド・リデンプション3", "サイバーパンク2078", "グランド・セフト・オートVI（GTA6）", "ウォッチドッグス3"], "answer": 2 },
+      { "id": "一般常識-15", "order": 15, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "インターネット通販や訪問販売などで、一定のクーリング・オフ期間が設けられている法律は何法？", "options": ["道路交通法", "著作権法", "特定商取引法", "建築基準法"], "answer": 2 },
+      { "id": "一般常識-16", "order": 16, "category": "一般常識（IT・デジタル知識）", "q": "通信の途中でデータを盗み見られたり改ざんされたりしないよう、通信内容を暗号化するWebプロトコル（https:// の「s」）は何の略？", "options": ["Simple", "System", "Secure（SSL/TLSによる暗号化通信）", "Server"], "answer": 2 },
+      { "id": "一般常識-17", "order": 17, "category": "一般常識（ビジネスマナー・社会常識）", "q": "ビジネスメールで、宛先（To）に入れるべきではない、関係者への情報共有に使う宛先欄は何？", "options": ["Subject", "Reply-To", "CC", "Signature"], "answer": 2 },
+      { "id": "一般常識-18", "order": 18, "category": "一般常識（時事・ニュース）", "q": "2026年10月にノーベル化学賞の受賞が決まった日本の研究者は誰？", "options": ["本庶佑", "吉野彰", "硤合憲三", "真鍋淑郎"], "answer": 2 },
+      { "id": "一般常識-19", "order": 19, "category": "基礎学力・教養", "q": "【国語・古代】平安時代の女流文学『更級日記』を著し、物語への憧れをつづった作者は誰？", "options": ["紫式部", "清少納言", "小野小町", "菅原孝標女"], "answer": 3 },
+      { "id": "一般常識-20", "order": 20, "category": "ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ", "q": "『新世紀エヴァンゲリオン』の監督や『シン・ゴジラ』の総監督を務めたアニメーション監督・映像作家は誰？", "options": ["宮崎駿", "新海誠", "細田守", "庵野秀明"], "answer": 3 },
+      { "id": "一般常識-21", "order": 21, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "室温やエアコン設定温度を適切に保ち、こまめな水分・塩分補給を行うことが予防につながる夏の健康リスクは何？", "options": ["花粉症", "しもやけ", "インフルエンザ", "熱中症"], "answer": 3 },
+      { "id": "一般常識-22", "order": 22, "category": "一般常識（IT・デジタル知識）", "q": "自分のパソコンやスマホ内の重要データを暗号化・ロックして使えなくし、復旧と引き換えに金銭を要求するマルウェアを何という？", "options": ["アドウェア", "スクリーンセーバ", "フォントパック", "ランサムウェア"], "answer": 3 },
+      { "id": "一般常識-23", "order": 23, "category": "一般常識（ビジネスマナー・社会常識）", "q": "敬語を大きく3つに分けたとき、「尊敬語」「謙譲語」とあともう1つは何？", "options": ["美化語", "敬称", "尊大語", "丁寧語"], "answer": 3 },
+      { "id": "一般常識-24", "order": 24, "category": "一般常識（時事・ニュース）", "q": "2026年10月の酒税改正で、350mlあたりの税額が54.25円に一本化されたお酒のジャンルは何？", "options": ["清酒類", "チューハイ類", "果実酒類", "ビール類"], "answer": 3 },
+      { "id": "一般常識-25", "order": 25, "category": "基礎学力・教養", "q": "【哲学】「我思う、ゆえに我あり（Cogito, ergo sum）」という言葉で知られ、近代哲学の祖とも呼ばれるフランスの哲学者は誰？", "options": ["プラトン", "ソクラテス", "ニーチェ", "デカルト"], "answer": 3 },
+      { "id": "一般常識-26", "order": 26, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "会社員や公務員などが国民年金に上乗せして加入する、報酬に応じた公的年金制度を何という？", "options": ["国民健康保険", "雇用保険", "厚生年金", "介護保険"], "answer": 2 },
+      { "id": "一般常識-27", "order": 27, "category": "一般常識（時事・ニュース）", "q": "2026年10月にゲーム業界として初めて文化勲章を受章することが決まった『スーパーマリオ』などの生みの親は誰？", "options": ["宮本茂", "小島秀夫", "堀井雄二", "桜井政博"], "answer": 0 },
+      { "id": "一般常識-28", "order": 28, "category": "基礎学力・教養", "q": "【数学・小4】1辺が6cmの正方形の面積は何cm²？", "options": ["12cm²", "24cm²", "36cm²", "18cm²"], "answer": 2 },
+      { "id": "一般常識-29", "order": 29, "category": "ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ", "q": "『化物語』の千石撫子役や『PSYCHO-PASS サイコパス』の常守朱役などで知られる人気女性声優は誰？", "options": ["沢城みゆき", "花澤香菜", "早見沙織", "水樹奈々"], "answer": 1 },
+      { "id": "一般常識-30", "order": 30, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "契約や約束が法的に成立するために必要な、当事者どうしの合意のことを民法上の言葉で何という？", "options": ["時効", "契約", "贈与税", "相殺"], "answer": 1 },
+      { "id": "一般常識-31", "order": 31, "category": "一般常識（IT・デジタル知識）", "q": "複数のWebサービスで同じパスワードを使い回すリスクを減らし、パスワードを生成・管理する仕組みやアプリを何と呼ぶ？", "options": ["ブラウザキャッシュ", "タスクスケジューラ", "デフラグツール", "パスワードマネージャー"], "answer": 3 },
+      { "id": "一般常識-32", "order": 32, "category": "一般常識（ビジネスマナー・社会常識）", "q": "応接室や会議室で、一般的に「上座」とされるのはどの席？", "options": ["出入り口から最も近い席", "ドアのすぐ横の席", "出入り口から遠い席（奥の席）", "給茶室の近くの席"], "answer": 2 },
+      { "id": "一般常識-33", "order": 33, "category": "一般常識（時事・ニュース）", "q": "2026年11月に火災焼失から7年を経て復元完成式が行われた、沖縄県那覇市の歴史的建造物は？", "options": ["中城城跡", "今帰仁城跡", "勝連城跡", "首里城正殿"], "answer": 3 },
+      { "id": "一般常識-34", "order": 34, "category": "基礎学力・教養", "q": "【英語・中3】空欄に入る最も適切な語はどれ？ I have lived here ___ 2022.", "options": ["since", "at", "to", "for"], "answer": 0 },
+      { "id": "一般常識-35", "order": 35, "category": "ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ", "q": "『原神』や『崩壊：スターレイル』などを手がけるゲーム開発会社はどこ？", "options": ["カプコン", "スクウェア・エニックス", "バンダイナムコ", "HoYoverse"], "answer": 3 },
+      { "id": "一般常識-36", "order": 36, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "労働者が業務上の事由または通勤によって負傷・疾病・障害・死亡した場合に、必要な保険給付を行う法律は何法？", "options": ["独占禁止法", "特許法", "金融商品取引法", "労働者災害補償保険法（労災保険法）"], "answer": 3 },
+      { "id": "一般常識-37", "order": 37, "category": "一般常識（IT・デジタル知識）", "q": "ソフトウェアやOSの脆弱性（セキュリティ上の欠陥）を修正するために提供される更新プログラムを何という？", "options": ["ドライバ初期化", "フォーマット", "セキュリティパッチ", "パーティション分割"], "answer": 2 },
+      { "id": "一般常識-38", "order": 38, "category": "一般常識（ビジネスマナー・社会常識）", "q": "電話応対で相手の名前や用件が聞き取れなかったとき、失礼にならないように聞き直す表現として最も適切なのはどれ？", "options": ["もう一度おっしゃってください", "よく聞こえないので大きめでお願いします", "すみません、もう一回言ってください", "恐れ入りますが、もう一度お伺いしてもよろしいでしょうか"], "answer": 3 },
+      { "id": "一般常識-39", "order": 39, "category": "一般常識（時事・ニュース）", "q": "2026年11月にユネスコの評価機関が無形文化遺産への登録を勧告した、日本の伝統文化は何？", "options": ["華道", "書道", "盆栽", "茶道"], "answer": 1 },
+      { "id": "一般常識-40", "order": 40, "category": "基礎学力・教養", "q": "【国語・漢文】漢文の訓読で、漢字の左下に付し、その字をすぐに返り読みすることを示す記号は何？", "options": ["レ点", "上下点", "句点", "一二点"], "answer": 0 },
+      { "id": "一般常識-41", "order": 41, "category": "ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ", "q": "アニメの放送枠や配信プラットフォームで、1クールとは一般的にテレビアニメ何話分・約何ヶ月分を指す？", "options": ["約10〜13話分・約3ヶ月分", "約24〜26話分・約6ヶ月分", "約50話分・約1年分", "約1〜2話分・約2週間分"], "answer": 0 },
+      { "id": "一般常識-42", "order": 42, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "災害に備えた非常用持ち出し袋の水・食料の備蓄目安として、政府が「最低〇日分、できれば1週間分」と呼びかけている日数は？", "options": ["3日分", "12時間分", "30日分", "1時間分"], "answer": 0 },
+      { "id": "一般常識-43", "order": 43, "category": "一般常識（IT・デジタル知識）", "q": "ID・パスワードに加えて、スマホアプリやSMSコードなど別の要素を組み合わせて本人確認を強化する仕組みを何という？", "options": ["自動ログイン", "クッキー削除", "多要素認証（MFA）", "シークレットモード"], "answer": 2 },
+      { "id": "一般常識-44", "order": 44, "category": "一般常識（ビジネスマナー・社会常識）", "q": "遅刻や欠席の連絡をするとき、原則として優先すべき連絡手段はどれ？", "options": ["SNSのDM", "チャットスタンプ", "電話", "後日口頭で伝える"], "answer": 2 },
+      { "id": "一般常識-45", "order": 45, "category": "一般常識（時事・ニュース）", "q": "2026年11月に米国で実施された、大統領任期の折り返しに行われる国政選挙を何という？", "options": ["予備選挙", "総選挙", "中間選挙", "住民投票"], "answer": 2 },
+      { "id": "一般常識-46", "order": 46, "category": "基礎学力・教養", "q": "【英語・小5】空欄に入る最も適切な語はどれ？ I ___ soccer every day.", "options": ["plays", "playing", "play", "am"], "answer": 2 },
+      { "id": "一般常識-47", "order": 47, "category": "ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ", "q": "YouTubeで投稿された動画の再生回数や広告収益に応じてクリエイターに分配される主な収益プログラムは何？", "options": ["YouTube プレミアムライト", "YouTube キッズ", "YouTube パートナー プログラム", "YouTube ミュージック"], "answer": 2 },
+      { "id": "一般常識-48", "order": 48, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "揚げ油や天ぷら油を排水口にそのまま流さず、凝固剤や新聞紙などで固めて燃えるごみに出す主な理由はどれ？", "options": ["油を再利用しやすくするため", "ごみの重さを軽くするため", "排水管の詰まりや環境汚染を防ぐため", "油が気化するのを防ぐため"], "answer": 2 },
+      { "id": "一般常識-49", "order": 49, "category": "一般常識（ビジネスマナー・社会常識）", "q": "「御社」と「貴社」の使い分けとして、話し言葉（面接・電話など）で使うのはどちら？", "options": ["御社", "当社", "弊店", "貴社"], "answer": 0 },
+      { "id": "一般常識-50", "order": 50, "category": "一般常識（時事・ニュース）", "q": "日本銀行が金融政策として政策金利を引き上げることを一般的に何という？", "options": ["利下げ", "量的緩和", "預金準備率操作", "利上げ"], "answer": 3 },
+      { "id": "一般常識-51", "order": 51, "category": "基礎学力・教養", "q": "【数学・小6】半径3cmの円の円周の長さは？（円周率はπとする）", "options": ["3π cm", "9π cm", "12π cm", "6π cm"], "answer": 3 },
+      { "id": "一般常識-52", "order": 52, "category": "ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ", "q": "芸能界やYouTubeのコラボ企画などで、視聴者やファンに動画や番組を見てもらうために公開する予告・導入企画を何という？", "options": ["エンドロール", "クレジット", "アーカイブ", "ティザー"], "answer": 3 },
+      { "id": "一般常識-53", "order": 53, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "医薬品やサプリメントを服用する際、カフェインやアルコールを避け、原則として何で飲むのが基本？", "options": ["水または白湯（ぬるま湯）", "エナジードリンク", "お酒", "コーヒー"], "answer": 0 },
+      { "id": "一般常識-54", "order": 54, "category": "一般常識（ビジネスマナー・社会常識）", "q": "謝罪のメールや文書で、「ご迷惑をおかけし」の後に続く丁寧な結びとしてよく使われる表現はどれ？", "options": ["ごめんね", "お詫び申し上げます", "どういたしまして", "勘弁してください"], "answer": 1 },
+      { "id": "一般常識-55", "order": 55, "category": "一般常識（時事・ニュース）", "q": "日本の領海の外側に設定され、水産資源や鉱物資源の探査・開発などの主権的権利が認められる海域を何という？", "options": ["接続水域", "排他的経済水域（EEZ）", "領空", "公海"], "answer": 1 },
+      { "id": "一般常識-56", "order": 56, "category": "基礎学力・教養", "q": "【国語・現代・小4】「美しい花が咲いた。」の「美しい」の品詞は何？", "options": ["形容動詞", "形容詞", "名詞", "副詞"], "answer": 1 },
+      { "id": "一般常識-57", "order": 57, "category": "ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ", "q": "野球やサッカー、バスケットボールなどで、試合の終盤や延長戦などに勝負を決める劇的なプレーや一撃を指すスポーツ用語は何？", "options": ["クラッチ", "オフサイド", "ペナルティ", "ファウル"], "answer": 0 },
+      { "id": "一般常識-58", "order": 58, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "室内の空気を新鮮に保つため、対角線上の2か所の窓を開けるなどして空気の通り道を作る行為を何という？", "options": ["加湿", "換気", "断熱", "除湿"], "answer": 1 },
+      { "id": "一般常識-59", "order": 59, "category": "基礎学力・教養", "q": "【社会・小5】地球の陸地のうち、面積が最も大きい大陸はどこ？", "options": ["アフリカ大陸", "ユーラシア大陸", "南アメリカ大陸", "北アメリカ大陸"], "answer": 1 },
+      { "id": "一般常識-60", "order": 60, "category": "ゲーム・アニメ・声優・漫画・YouTube・芸能・スポーツ", "q": "陸上競技やマラソン、水泳などで、自己記録を塗り替えることや、大会・世界記録を更新することを何という？", "options": ["失格", "記録更新", "引き分け", "棄権"], "answer": 1 },
+      { "id": "一般常識-61", "order": 61, "category": "一般常識（生活・消費・健康・年金・法律）", "q": "消費者が事業者の不当な勧誘や誤認によって契約を結んでしまった場合に、一定の要件で契約を取り消せる法律は何法？", "options": ["消防法", "電波法", "消費者契約法", "関税法"], "answer": 2 },
+      { "id": "一般常識-62", "order": 62, "category": "基礎学力・教養", "q": "【英語・高1】空欄に入る最も適切な語はどれ？ Had I known the truth, I ___ acted differently.", "options": ["will have", "would have", "am", "had"], "answer": 1 },
+      { "id": "一般常識-63", "order": 63, "category": "基礎学力・教養", "q": "【数学・中1】方程式 2x + 6 = 16 のとき、x の値はいくつ？", "options": ["5", "6", "8", "4"], "answer": 0 },
+      { "id": "一般常識-64", "order": 64, "category": "基礎学力・教養", "q": "【数学・中2】一次関数 y = 3x - 2 において、x = 4 のときの y の値はいくつ？", "options": ["14", "10", "12", "8"], "answer": 1 },
+      { "id": "一般常識-65", "order": 65, "category": "基礎学力・教養", "q": "【国語・現代・高1】「抜擢」の正しい読み方はどれ？", "options": ["ぬきてき", "ばったく", "ばってき", "はったく"], "answer": 2 },
+      { "id": "一般常識-66", "order": 66, "category": "基礎学力・教養", "q": "【社会・中1】地球上で、経度0度の基準となる子午線が通る都市はどこ？", "options": ["パリ", "ローマ", "ロンドン", "ベルリン"], "answer": 2 },
+      { "id": "一般常識-67", "order": 67, "category": "基礎学力・教養", "q": "【社会・中2】1590年に全国統一を成し遂げた戦国武将は誰？", "options": ["織田信長", "徳川家康", "上杉謙信", "豊臣秀吉"], "answer": 3 },
+      { "id": "一般常識-68", "order": 68, "category": "基礎学力・教養", "q": "【社会・中3】日本の国会を構成する衆議院と参議院のうち、予算先議権を持つのはどちら？", "options": ["衆議院", "両方同時", "内閣", "参議院"], "answer": 0 },
+      { "id": "一般常識-69", "order": 69, "category": "基礎学力・教養", "q": "【社会・高1】需要と供給が一致する点で決まる価格を経済学で何という？", "options": ["独占価格", "均衡価格", "限界価格", "公定価格"], "answer": 1 },
+      { "id": "一般常識-70", "order": 70, "category": "基礎学力・教養", "q": "【理科・小4】1気圧で純粋な水が氷になり始める温度は何℃？", "options": ["4℃", "10℃", "0℃", "-10℃"], "answer": 2 },
+      { "id": "一般常識-71", "order": 71, "category": "基礎学力・教養", "q": "【理科・小5】植物の葉の裏側に多く存在し、気体の出入りや水分の蒸散を行う小さなすき間を何という？", "options": ["道管", "師管", "葉緑体", "気孔"], "answer": 3 },
+      { "id": "一般常識-72", "order": 72, "category": "基礎学力・教養", "q": "【理科・中2】電気回路で、電流・電圧・抵抗の関係を表す法則は何の法則？", "options": ["オームの法則", "パスカルの原理", "アルキメデスの原理", "フックの法則"], "answer": 0 },
+      { "id": "一般常識-73", "order": 73, "category": "基礎学力・教養", "q": "【理科・中3】天体が中心軸のまわりを回る運動を何という？", "options": ["公転", "自転", "年周運動", "日周運動"], "answer": 1 },
+      { "id": "一般常識-74", "order": 74, "category": "基礎学力・教養", "q": "【理科・高1】細胞の中で、呼吸によってATP（エネルギー）を産生する小器官は何？", "options": ["液胞", "細胞壁", "ミトコンドリア", "ゴルジ体"], "answer": 2 },
+      { "id": "一般常識-75", "order": 75, "category": "基礎学力・教養", "q": "【美術・小4】青と黄色を混ぜると一般的に何色になる？", "options": ["紫色", "橙色", "茶色", "緑色"], "answer": 3 }
+    ];
+
+    const GENERAL_COMMON_SENSE_75_EXPLANATIONS = [
+      { "id": "一般常識-1", "order": 1, "correctAnswer": "北海道", "explanation": "日本の都道府県の中で最も北に位置するのは北海道です（最北端は宗谷岬）。" },
+      { "id": "一般常識-2", "order": 2, "correctAnswer": "すぎやまこういち", "explanation": "『ドラゴンクエスト』シリーズの「序曲」をはじめ、数多くの名曲を手がけた作曲家はすぎやまこういちです。" },
+      { "id": "一般常識-3", "order": 3, "correctAnswer": "国民年金", "explanation": "日本の公的年金制度において、20歳以上のすべての国民が原則として加入する基礎的な年金が国民年金です。" },
+      { "id": "一般常識-4", "order": 4, "correctAnswer": "フィッシング", "explanation": "正規の送信元や金融機関・サービスを装ったメールやメッセージから偽サイトへ誘導し、IDやパスワード、カード番号などを盗み取る手口がフィッシングです。" },
+      { "id": "一般常識-5", "order": 5, "correctAnswer": "自分の右側（テーブル上）", "explanation": "商談や面談で着席した際は、相手から受け取った名刺を自分の右側（テーブル上）に置き、終了後に名刺入れへしまうのが一般的です。" },
+      { "id": "一般常識-6", "order": 6, "correctAnswer": "アジア競技大会", "explanation": "2026年9月〜10月に愛知県を中心に開催された国際総合競技大会は第20回アジア競技大会です。" },
+      { "id": "一般常識-7", "order": 7, "correctAnswer": "x = 2, 3", "explanation": "x² - 5x + 6 = (x - 2)(x - 3) = 0 より、解は x = 2, 3 です（中学3年数学）。" },
+      { "id": "一般常識-8", "order": 8, "correctAnswer": "アフレコ", "explanation": "映像に合わせて声優がキャラクターの声を吹き込む収録作業や、その現場をアフレコ（アフターレコーディング）と呼びます。" },
+      { "id": "一般常識-9", "order": 9, "correctAnswer": "消費期限", "explanation": "定められた方法により保存した場合に安全に食べられる期限を示す表示が消費期限です（比較的日持ちするものは賞味期限）。" },
+      { "id": "一般常識-10", "order": 10, "correctAnswer": "クラウド", "explanation": "インターネット上のサーバーにデータを保存し、パソコンやスマホなどからネットワーク経由で利用できる仕組みがクラウドです。" },
+      { "id": "一般常識-11", "order": 11, "correctAnswer": "蝶結び（花結び）", "explanation": "何度繰り返してもよいお祝い事（出産・入学・新築など）には、ほどいて結び直せる蝶結び（花結び）の水引を用います。" },
+      { "id": "一般常識-12", "order": 12, "correctAnswer": "防災庁", "explanation": "2026年11月に事前防災から復旧・復興まで国の災害対応の司令塔として発足した国の機関は防災庁です。" },
+      { "id": "一般常識-13", "order": 13, "correctAnswer": "which", "explanation": "先行詞がモノ（The book）で、後ろの文（I bought yesterday）の目的語にあたるため関係代名詞 which が適切です（中学2年英語）。" },
+      { "id": "一般常識-14", "order": 14, "correctAnswer": "グランド・セフト・オートVI（GTA6）", "explanation": "2026年11月に前作『GTA5』から約13年ぶりの新作として発売され話題となったオープンワールドアクションシリーズの最新作はGTA6です。" },
+      { "id": "一般常識-15", "order": 15, "correctAnswer": "特定商取引法", "explanation": "訪問販売や電話勧誘販売など、一定の取引形態でクーリング・オフ制度や広告規制などを定めている法律は特定商取引法です。" },
+      { "id": "一般常識-16", "order": 16, "correctAnswer": "Secure（SSL/TLSによる暗号化通信）", "explanation": "HTTPSの「S」は Secure の略で、SSL/TLSによって通信経路上のデータを暗号化し、盗聴や改ざんを防ぎます。" },
+      { "id": "一般常識-17", "order": 17, "correctAnswer": "CC", "explanation": "CC（Carbon Copy）は、主たる対応者（To）ではない関係者へ同じ内容を情報共有するために使う宛先欄です。" },
+      { "id": "一般常識-18", "order": 18, "correctAnswer": "硤合憲三", "explanation": "2026年10月にノーベル化学賞の受賞が決まった日本の研究者は硤合憲三氏です。" },
+      { "id": "一般常識-19", "order": 19, "correctAnswer": "菅原孝標女", "explanation": "『更級日記』は平安時代の女流文学者である菅原孝標女が著した日記文学です（国語・古代）。" },
+      { "id": "一般常識-20", "order": 20, "correctAnswer": "庵野秀明", "explanation": "『新世紀エヴァンゲリオン』の監督や『シン・ゴジラ』の総監督を務めたアニメーション監督・映像作家は庵野秀明です。" },
+      { "id": "一般常識-21", "order": 21, "correctAnswer": "熱中症", "explanation": "高温多湿の環境下などで体温調節機能が乱れることで起きる熱中症は、適切な室温管理と水分・塩分補給による予防が重要です。" },
+      { "id": "一般常識-22", "order": 22, "correctAnswer": "ランサムウェア", "explanation": "端末やサーバー内のデータを暗号化して利用不能にし、解除と引き換えに身代金（金銭）を要求するマルウェアがランサムウェアです。" },
+      { "id": "一般常識-23", "order": 23, "correctAnswer": "丁寧語", "explanation": "敬語は大きく「尊敬語」「謙譲語」「丁寧語」の3つに分類されます（です・ます調など）。" },
+      { "id": "一般常識-24", "order": 24, "correctAnswer": "ビール類", "explanation": "2026年10月の酒税改正により、ビール・発泡酒・第3のビールなどのビール類は350mlあたり54.25円に税額が一本化されました。" },
+      { "id": "一般常識-25", "order": 25, "correctAnswer": "デカルト", "explanation": "「我思う、ゆえに我あり（Cogito, ergo sum）」の命題で知られ、近代哲学の祖とも称されるフランスの哲学者はルネ・デカルトです（哲学）。" },
+      { "id": "一般常識-26", "order": 26, "correctAnswer": "厚生年金", "explanation": "会社員や公務員などが国民年金（基礎年金）に上乗せして加入し、報酬額などに応じて保険料・年金額が決まる公的年金制度が厚生年金です。" },
+      { "id": "一般常識-27", "order": 27, "correctAnswer": "宮本茂", "explanation": "2026年10月にゲーム業界として初めて文化勲章を受章することが決まった『スーパーマリオ』などの生みの親は宮本茂氏です。" },
+      { "id": "一般常識-28", "order": 28, "correctAnswer": "36cm²", "explanation": "正方形の面積は「1辺 × 1辺」で求められるため、6 × 6 = 36cm² です（小学4年算数）。" },
+      { "id": "一般常識-29", "order": 29, "correctAnswer": "花澤香菜", "explanation": "『化物語』の千石撫子役や『PSYCHO-PASS サイコパス』の常守朱役などで知られる人気女性声優は花澤香菜です。" },
+      { "id": "一般常識-30", "order": 30, "correctAnswer": "契約", "explanation": "民法上、契約は申し込みと承諾という当事者どうしの意思表示の合致によって成立します。" },
+      { "id": "一般常識-31", "order": 31, "correctAnswer": "パスワードマネージャー", "explanation": "サイトごとに異なる強力なパスワードを生成・保存・自動入力などで安全に管理する仕組みやアプリがパスワードマネージャーです。" },
+      { "id": "一般常識-32", "order": 32, "correctAnswer": "出入り口から遠い席（奥の席）", "explanation": "応接室や会議室では、一般的に出入り口から最も遠い奥の席が上座、出入り口に近い席が下座とされます。" },
+      { "id": "一般常識-33", "order": 33, "correctAnswer": "首里城正殿", "explanation": "2026年11月に火災焼失から7年を経て復元完成式が行われた、沖縄県那覇市の歴史的建造物は首里城正殿です。" },
+      { "id": "一般常識-34", "order": 34, "correctAnswer": "since", "explanation": "現在完了形（have lived）とともに過去の起点「2022年からずっと」を表すには since が適切です（中学3年英語）。" },
+      { "id": "一般常識-35", "order": 35, "correctAnswer": "HoYoverse", "explanation": "『原神』や『崩壊：スターレイル』などを開発・運営するゲーム会社はHoYoverse（旧miHoYo）です。" },
+      { "id": "一般常識-36", "order": 36, "correctAnswer": "労働者災害補償保険法（労災保険法）", "explanation": "業務上の事由や通勤による負傷・疾病・障害・死亡に対して必要な保険給付を行う法律は労働者災害補償保険法（労災保険法）です。" },
+      { "id": "一般常識-37", "order": 37, "correctAnswer": "セキュリティパッチ", "explanation": "ソフトウェアやOSに見つかった脆弱性（セキュリティ上の欠陥）を塞ぐために配布される修正プログラムがセキュリティパッチです。" },
+      { "id": "一般常識-38", "order": 38, "correctAnswer": "恐れ入りますが、もう一度お伺いしてもよろしいでしょうか", "explanation": "相手の発言を聞き直す際は、クッション言葉（「恐れ入りますが」）と謙譲語（「お伺いする」）を用いた丁寧な表現が適切です。" },
+      { "id": "一般常識-39", "order": 39, "correctAnswer": "書道", "explanation": "2026年11月にユネスコの評価機関が無形文化遺産への登録を勧告した日本の伝統文化は書道です。" },
+      { "id": "一般常識-40", "order": 40, "correctAnswer": "レ点", "explanation": "漢文の訓読で、上下に接する2文字のうち、下の文字を先に読んでからすぐ上の文字へ返ることを示す記号がレ点です（国語・漢文）。" },
+      { "id": "一般常識-41", "order": 41, "correctAnswer": "約10〜13話分・約3ヶ月分", "explanation": "テレビアニメの放送枠における「1クール」は、一般的に約3ヶ月間（全10〜13話程度）を指します。" },
+      { "id": "一般常識-42", "order": 42, "correctAnswer": "3日分", "explanation": "災害発生時の水・食料の備蓄目安として、政府は「最低3日分、できれば1週間分」の備えを呼びかけています。" },
+      { "id": "一般常識-43", "order": 43, "correctAnswer": "多要素認証（MFA）", "explanation": "知識（パスワード）・所持（スマホや認証アプリ）・生体（指紋・顔）など、異なる複数の要素を組み合わせて認証する仕組みが多要素認証です。" },
+      { "id": "一般常識-44", "order": 44, "correctAnswer": "電話", "explanation": "遅刻や欠席など急ぎ・直前の連絡は、確実に伝わり状況確認もできる電話を優先するのが基本マナーです。" },
+      { "id": "一般常識-45", "order": 45, "correctAnswer": "中間選挙", "explanation": "アメリカ合衆国で大統領任期（4年）の折り返しとなる2年目に実施される連邦議会選挙などが中間選挙です。" },
+      { "id": "一般常識-46", "order": 46, "correctAnswer": "play", "explanation": "主語が I の現在形の文では動詞の原形 play を使います（小学5年英語）。" },
+      { "id": "一般常識-47", "order": 47, "correctAnswer": "YouTube パートナー プログラム", "explanation": "条件を満たしたクリエイターが広告収益やチャンネルメンバーシップなどの収益化機能を利用できるプログラムがYouTube パートナー プログラムです。" },
+      { "id": "一般常識-48", "order": 48, "correctAnswer": "排水管の詰まりや環境汚染を防ぐため", "explanation": "冷えると固まる油を排水口に流すと配管詰まりの原因になり、河川や下水処理場の環境負荷も高まるため、固めるか吸わせて処理します。" },
+      { "id": "一般常識-49", "order": 49, "correctAnswer": "御社", "explanation": "面接や電話など話し言葉では「御社」、応募書類やビジネスメールなど書き言葉では「貴社」を使うのが一般的です。" },
+      { "id": "一般常識-50", "order": 50, "correctAnswer": "利上げ", "explanation": "中央銀行が金融政策として政策金利を引き上げることを一般的に利上げと呼びます。" },
+      { "id": "一般常識-51", "order": 51, "correctAnswer": "6π cm", "explanation": "円周は「直径 × 円周率」で求められるため、直径 3 × 2 = 6cm より 6π cm です（小学6年算数）。" },
+      { "id": "一般常識-52", "order": 52, "correctAnswer": "ティザー", "explanation": "作品や企画の公開・配信に先立ち、期待感を高めるために出す予告・導入用の映像や企画をティザーと呼びます。" },
+      { "id": "一般常識-53", "order": 53, "correctAnswer": "水または白湯（ぬるま湯）", "explanation": "薬やサプリメントは吸収や効果・安全性への影響を避けるため、原則として水または白湯（ぬるま湯）で服用するのが基本です。" },
+      { "id": "一般常識-54", "order": 54, "correctAnswer": "お詫び申し上げます", "explanation": "ビジネスメールや文書などの謝罪表現では、「ご迷惑をおかけし、深くお詫び申し上げます」のように結びます。" },
+      { "id": "一般常識-55", "order": 55, "correctAnswer": "排他的経済水域（EEZ）", "explanation": "沿岸国が水産資源や鉱物資源の探査・開発、海洋環境の保全などについて主権的権利を有する海域が排他的経済水域（EEZ）です。" },
+      { "id": "一般常識-56", "order": 56, "correctAnswer": "形容詞", "explanation": "「美しい」は言い切りが「い」で終わり、名詞（花）を直接修飾できる形容詞です（小学4年国語）。" },
+      { "id": "一般常識-57", "order": 57, "correctAnswer": "クラッチ", "explanation": "試合の終盤や勝負どころなど、プレッシャーのかかる場面で勝負を決めるプレーや活躍を指す言葉としてクラッチが使われます。" },
+      { "id": "一般常識-58", "order": 58, "correctAnswer": "換気", "explanation": "室内の汚れた空気を外へ出し、新鮮な空気を取り込むことを換気と呼び、2か所以上の窓を開けると効率よく空気の流れが生まれます。" },
+      { "id": "一般常識-59", "order": 59, "correctAnswer": "ユーラシア大陸", "explanation": "地球上の6つの大陸のうち、面積が最も大きいのはユーラシア大陸です（小学5年社会）。" },
+      { "id": "一般常識-60", "order": 60, "correctAnswer": "記録更新", "explanation": "これまでの自己記録や大会・日本・世界記録を上回ることを記録更新と呼びます。" },
+      { "id": "一般常識-61", "order": 61, "correctAnswer": "消費者契約法", "explanation": "消費者と事業者との間の契約において、不実告知や困惑などの不当な勧誘があった場合などに契約を取り消せる法律が消費者契約法です。" },
+      { "id": "一般常識-62", "order": 62, "correctAnswer": "would have", "explanation": "Had I known... は仮定法過去完了の倒置（If I had known...）にあたるため、主節は would have + 過去分詞になります（高校1年英語）。" },
+      { "id": "一般常識-63", "order": 63, "correctAnswer": "5", "explanation": "2x + 6 = 16 の両辺から6を引くと 2x = 10 となり、x = 5 です（中学1年数学）。" },
+      { "id": "一般常識-64", "order": 64, "correctAnswer": "10", "explanation": "y = 3x - 2 に x = 4 を代入すると、y = 3 × 4 - 2 = 12 - 2 = 10 です（中学2年数学）。" },
+      { "id": "一般常識-65", "order": 65, "correctAnswer": "ばってき", "explanation": "「抜擢」は「ばってき」と読み、多くの人の中から特に選び出して重要な役目につかせることを意味します（高校1年国語）。" },
+      { "id": "一般常識-66", "order": 66, "correctAnswer": "ロンドン", "explanation": "経度0度の基準となる本初子午線は、イギリスのロンドン（グリニッジ天文台跡）を通ります（中学1年社会）。" },
+      { "id": "一般常識-67", "order": 67, "correctAnswer": "豊臣秀吉", "explanation": "1590年（天正18年）の小田原征伐・奥州仕置によって全国統一を成し遂げたのは豊臣秀吉です（中学2年社会）。" },
+      { "id": "一般常識-68", "order": 68, "correctAnswer": "衆議院", "explanation": "日本国憲法第60条により、予算は先に衆議院に提出しなければならない「予算先議権」が衆議院に認められています（中学3年社会）。" },
+      { "id": "一般常識-69", "order": 69, "correctAnswer": "均衡価格", "explanation": "市場において需要量と供給量が一致する点で決まる価格を均衡価格（市場均衡価格）と呼びます（高校1年社会）。" },
+      { "id": "一般常識-70", "order": 70, "correctAnswer": "0℃", "explanation": "1気圧のもとで純粋な水が氷になり始める温度（凝固点・融点）は0℃です（小学4年理科）。" },
+      { "id": "一般常識-71", "order": 71, "correctAnswer": "気孔", "explanation": "植物の葉の裏側などに多く見られ、酸素や二酸化炭素の出入りや水分の蒸散を行う小さなすき間が気孔です（小学5年理科）。" },
+      { "id": "一般常識-72", "order": 72, "correctAnswer": "オームの法則", "explanation": "電流の大きさ（I）は電圧（V）に比例し、電気抵抗（R）に反比例するという関係（I = V / R）がオームの法則です（中学2年理科）。" },
+      { "id": "一般常識-73", "order": 73, "correctAnswer": "自転", "explanation": "地球や惑星などの天体が、自身の中心軸のまわりを回転する運動を自転と呼びます（中学3年理科）。" },
+      { "id": "一般常識-74", "order": 74, "correctAnswer": "ミトコンドリア", "explanation": "真核細胞の細胞小器官であるミトコンドリアは、呼吸によって生命活動に必要なエネルギー（ATP）を産生します（高校1年理科）。" },
+      { "id": "一般常識-75", "order": 75, "correctAnswer": "緑色", "explanation": "色料（絵の具など）の混色では、青と黄色を混ぜると緑色になります（小学4年図工・美術）。" }
+    ];
+
+    // =========================================================
+    // 3. 安全なDOM描画・入力サニタイズ・タイマー・ランキング処理
+    // =========================================================
+    let currentIndex = 0;
+    let remainingSeconds = TEST_TIME_LIMIT_SECONDS;
+    let timerId = null;
+    let userAnswers = {};
+
+    const startScreen = document.getElementById("start-screen");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const questionCard = document.getElementById("question-card");
+    const timerDisplay = document.getElementById("timer-display");
+
+    function sanitizePlayerName(raw) {
+      const cleaned = String(raw || "")
+        .replace(/[\u0000-\u001F\u007F]/g, "")
+        .trim()
+        .slice(0, 20);
+      return cleaned || "ゲスト";
+    }
+
+    function clampInt(val, min, max) {
+      const num = Number(val);
+      if (!Number.isFinite(num)) return min;
+      return Math.min(max, Math.max(min, Math.round(num)));
+    }
+
+    function formatTime(sec) {
+      const safeSec = clampInt(sec, 0, TEST_TIME_LIMIT_SECONDS);
+      const m = Math.floor(safeSec / 60);
+      const s = safeSec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updateHeaderStats() {
+      document.getElementById("progress-text").textContent = `第 ${currentIndex + 1} / ${GENERAL_COMMON_SENSE_75.length} 問`;
+      const answeredCount = Object.keys(userAnswers).length;
+      document.getElementById("answered-text").textContent = `回答済: ${answeredCount} / ${GENERAL_COMMON_SENSE_75.length}`;
+      timerDisplay.textContent = formatTime(remainingSeconds);
+      timerDisplay.classList.toggle("danger", remainingSeconds <= 60);
+    }
+
+    function renderQuestion() {
+      const item = GENERAL_COMMON_SENSE_75[currentIndex];
+      const selected = userAnswers[item.id];
+
+      questionCard.textContent = "";
+
+      const badge = document.createElement("div");
+      badge.className = "badge";
+      badge.textContent = `Q${item.order} ／ ${item.category}`;
+
+      const title = document.createElement("div");
+      title.className = "q-title";
+      title.textContent = item.q;
+
+      const optionsBox = document.createElement("div");
+      optionsBox.className = "options";
+
+      item.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `opt-btn${selected === idx ? " selected" : ""}`;
+        btn.textContent = opt;
+        btn.addEventListener("click", () => {
+          userAnswers[item.id] = idx;
+          renderQuestion();
+          updateHeaderStats();
+        });
+        optionsBox.appendChild(btn);
+      });
+
+      questionCard.append(badge, title, optionsBox);
+
+      document.getElementById("prev-btn").disabled = currentIndex === 0;
+      document.getElementById("next-btn").disabled = currentIndex === GENERAL_COMMON_SENSE_75.length - 1;
+      updateHeaderStats();
+    }
+
+    function startTimer() {
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        remainingSeconds -= 1;
+        updateHeaderStats();
+        if (remainingSeconds <= 0) {
+          remainingSeconds = 0;
+          updateHeaderStats();
+          finishTest(true);
+        }
+      }, 1000);
+    }
+
+    function startTest() {
+      currentIndex = 0;
+      remainingSeconds = TEST_TIME_LIMIT_SECONDS;
+      userAnswers = {};
+      startScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      renderQuestion();
+      startTimer();
+    }
+
+    function renderRankingRows(tbody, rows) {
+      tbody.textContent = "";
+      rows.forEach((row, i) => {
+        const tr = document.createElement("tr");
+
+        const tdRank = document.createElement("td");
+        tdRank.textContent = `${i + 1}位`;
+
+        const tdName = document.createElement("td");
+        tdName.textContent = sanitizePlayerName(row.player_name);
+
+        const tdScore = document.createElement("td");
+        tdScore.textContent = `${clampInt(row.score, 0, 75)} / 75`;
+
+        const tdAcc = document.createElement("td");
+        tdAcc.textContent = `${clampInt(row.accuracy, 0, 100)}%`;
+
+        const tdTime = document.createElement("td");
+        tdTime.textContent = formatTime(row.elapsed_seconds);
+
+        tr.append(tdRank, tdName, tdScore, tdAcc, tdTime);
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function saveAndLoadRankings(rawScore, rawAccuracy, rawElapsedSeconds) {
+      const playerName = sanitizePlayerName(document.getElementById("player-name-input").value);
+      const score = clampInt(rawScore, 0, GENERAL_COMMON_SENSE_75.length);
+      const accuracy = clampInt(rawAccuracy, 0, 100);
+      const elapsedSeconds = clampInt(rawElapsedSeconds, 0, TEST_TIME_LIMIT_SECONDS);
+
+      const statusEl = document.getElementById("ranking-status");
+      const tbody = document.getElementById("ranking-tbody");
+
+      const newEntry = {
+        player_name: playerName,
+        score,
+        total_questions: GENERAL_COMMON_SENSE_75.length,
+        accuracy,
+        elapsed_seconds: elapsedSeconds
+      };
+
+      if (!supabaseClient) {
+        const localKey = "common_sense_75_local_rankings";
+        let prev = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem(localKey) || "[]");
+          if (Array.isArray(parsed)) prev = parsed;
+        } catch (_) {
+          prev = [];
+        }
+        prev.push(newEntry);
+        prev.sort((a, b) => b.score - a.score || a.elapsed_seconds - b.elapsed_seconds);
+        const top10 = prev.slice(0, 10);
+        try {
+          localStorage.setItem(localKey, JSON.stringify(top10));
+        } catch (_) {}
+
+        statusEl.textContent = "Supabase未設定のためローカルランキングを表示中（window.__SUPABASE_CONFIG__ 設定でクラウド連携）";
+        renderRankingRows(tbody, top10);
+        return;
+      }
+
+      const { error: insertError } = await supabaseClient
+        .from("common_sense_rankings")
+        .insert([newEntry]);
+
+      if (insertError) {
+        statusEl.textContent = "ランキング登録に失敗しました。";
+        return;
+      }
+
+      const { data, error: selectError } = await supabaseClient
+        .from("common_sense_rankings")
+        .select("player_name, score, total_questions, accuracy, elapsed_seconds")
+        .order("score", { ascending: false })
+        .order("elapsed_seconds", { ascending: true })
+        .limit(10);
+
+      if (selectError) {
+        statusEl.textContent = "ランキング取得に失敗しました。";
+        return;
+      }
+
+      statusEl.textContent = "上位10名を表示中";
+      renderRankingRows(tbody, data || []);
+    }
+
+    function renderExplanations(expMap) {
+      const reviewList = document.getElementById("review-list");
+      reviewList.textContent = "";
+
+      GENERAL_COMMON_SENSE_75.forEach((q) => {
+        const exp = expMap.get(q.id);
+        const selIdx = userAnswers[q.id];
+        const userAns = typeof selIdx === "number" && q.options[selIdx] !== undefined ? q.options[selIdx] : "未回答";
+        const correctAns = exp ? exp.correctAnswer : q.options[q.answer];
+        const isOk = typeof selIdx === "number" && userAns === correctAns;
+
+        const itemDiv = document.createElement("div");
+        itemDiv.className = `review-item ${isOk ? "ok" : "ng"}`;
+
+        const qHeader = document.createElement("div");
+        qHeader.style.fontWeight = "700";
+        qHeader.textContent = `Q${q.order} ${isOk ? "【正解】" : "【不正解】"} — ${q.q}`;
+
+        const ansLine = document.createElement("div");
+        ansLine.style.marginTop = "6px";
+        ansLine.style.fontSize = "0.92rem";
+        ansLine.textContent = `あなたの回答：${userAns} ／ 正解：${correctAns}`;
+
+        const expLine = document.createElement("div");
+        expLine.style.marginTop = "4px";
+        expLine.style.fontSize = "0.9rem";
+        expLine.style.color = "#334155";
+        expLine.textContent = `解説：${exp ? exp.explanation : ""}`;
+
+        itemDiv.append(qHeader, ansLine, expLine);
+        reviewList.appendChild(itemDiv);
+      });
+    }
+
+    async function finishTest(isTimeUp = false) {
+      clearInterval(timerId);
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+
+      const expMap = new Map(GENERAL_COMMON_SENSE_75_EXPLANATIONS.map((e) => [e.id, e]));
+      let correctCount = 0;
+
+      GENERAL_COMMON_SENSE_75.forEach((q) => {
+        const selIdx = userAnswers[q.id];
+        const correctAns = expMap.get(q.id)?.correctAnswer ?? q.options[q.answer];
+        if (typeof selIdx === "number" && q.options[selIdx] === correctAns) {
+          correctCount += 1;
+        }
+      });
+
+      const total = GENERAL_COMMON_SENSE_75.length;
+      const accuracy = Math.round((correctCount / total) * 100);
+      const elapsedSeconds = TEST_TIME_LIMIT_SECONDS - remainingSeconds;
+
+      document.getElementById("score-summary").textContent = `${correctCount} / ${total} 点（${accuracy}%）`;
+      document.getElementById("time-summary").textContent = `${
+        isTimeUp ? "制限時間（10分）に達したため自動採点しました。" : "テストを提出しました。"
+      } 所要時間：${formatTime(elapsedSeconds)}`;
+
+      renderExplanations(expMap);
+      await saveAndLoadRankings(correctCount, accuracy, elapsedSeconds);
+    }
+
+    document.getElementById("start-btn").addEventListener("click", startTest);
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      if (currentIndex > 0) {
+        currentIndex -= 1;
+        renderQuestion();
+      }
+    });
+    document.getElementById("next-btn").addEventListener("click", () => {
+      if (currentIndex < GENERAL_COMMON_SENSE_75.length - 1) {
+        currentIndex += 1;
+        renderQuestion();
+      }
+    });
+    document.getElementById("submit-btn").addEventListener("click", () => finishTest(false));
+    document.getElementById("retry-btn").addEventListener("click", startTest);
+  </script>
 </body>
 </html>
